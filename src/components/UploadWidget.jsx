@@ -34,7 +34,7 @@ export default function UploadWidget({ isDesktop, uploadExpanded, setUploadExpan
                                 </div>
                                 <h3 className="text-[15px] font-bold text-gray-800 mb-1.5 hover:text-[#111]">Arrastra archivos</h3>
                                 <p className="text-[13px] text-gray-400 mb-4 font-medium">o haz clic aquí</p>
-                                <input type="file" className="hidden" multiple accept="audio/*" onChange={handleUpload} />
+                                <input type="file" className="hidden" multiple accept="audio/*,video/mp4,video/webm,.mp4,.m4a,.flac" onChange={handleUpload} />
                             </label>
                         </div>
                     </motion.div>

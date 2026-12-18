@@ -40,12 +40,27 @@ export default function App() {
 
   const currentTrack = currentIndex >= 0 ? playlist[currentIndex] : null;
 
+  // Video containers (mp4/webm) are accepted too: <audio> plays their sound track just fine.
+  const AUDIO_EXTENSIONS = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|webm|mp4)$/i;
+  const PLAYABLE_VIDEO_TYPES = ['video/mp4', 'video/webm'];
+  const isAudioFile = (f) =>
+    f.type.startsWith('audio/') || PLAYABLE_VIDEO_TYPES.includes(f.type) || AUDIO_EXTENSIONS.test(f.name);
+
   const handleUpload = async (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files ?? []);
+    // Reset so picking the same file again still fires onChange
+    if (e.target.value !== undefined) e.target.value = '';
+    await addFiles(files);
+  };
+
+  const addFiles = async (files) => {
     if (!files.length) return;
 
-    const audioFiles = files.filter(f => f.type.startsWith('audio/'));
-    
+    const audioFiles = files.filter(isAudioFile);
+    if (audioFiles.length < files.length) {
+      console.warn('Ignored non-audio files:', files.filter(f => !isAudioFile(f)).map(f => f.name));
+    }
+
     const newTracks = [];
     for (const file of audioFiles) {
       const name = file.name.replace(/\.[^/.]+$/, "");
@@ -262,6 +277,32 @@ export default function App() {
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Drag & drop anywhere on the page. Without this the browser opens the dropped file and the app is gone.
+  const addFilesRef = useRef(addFiles);
+  useEffect(() => {
+    addFilesRef.current = addFiles;
+  });
+
+  useEffect(() => {
+    const hasFiles = (e) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    const onDragOver = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    };
+    const onDrop = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      addFilesRef.current(Array.from(e.dataTransfer.files));
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
   }, []);
 
   const toggleWidget = (key) => setWidgets(prev => ({ ...prev, [key]: !prev[key] }));
