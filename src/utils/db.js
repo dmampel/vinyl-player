@@ -27,12 +27,13 @@ export const openDB = () => {
     });
 };
 
-export const saveTrack = async (file, name) => {
+/** record: { file, name, artist?, album?, cover?: Blob, key } */
+export const saveTrack = async (record) => {
     const db = await openDB();
     return new Promise((resolve, reject) => {
         const transaction = db.transaction([STORE_NAME], 'readwrite');
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.add({ file, name, addedAt: Date.now() });
+        const request = store.add({ ...record, addedAt: Date.now() });
 
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject('Error saving track');
